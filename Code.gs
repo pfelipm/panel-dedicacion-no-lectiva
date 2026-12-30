@@ -16,7 +16,7 @@ const SHEET_NAMES = {
 
 // --- VERSIÓN DE LA APP ---
 // Se muestra en el panel lateral. Actualizar al publicar cambios.
-const APP_VERSION = "1.3.6";
+const APP_VERSION = "1.4.0";
 
 // --- ACCESO POR PIN (RESPALDO DE IDENTIDAD) ---
 // La pestaña "Acceso PIN" solo aporta credenciales. Los permisos siguen
@@ -432,6 +432,7 @@ function getInitialData(sessionToken) {
     teachersList: getAllTeachers(ss, isAdmin),
     allRecords: readAllNonTeachingRecords(ss), // Vista global: visible para todo el profesorado autorizado
     allClassesCount: isAdmin ? getAllClassesCount(ss) : {}, // Solo supervisión (admin)
+    exceptionalOverlaps: isAdmin ? getExceptionalOverlapCounts(ss) : {}, // Solo supervisión (admin)
     lastUpdate: getLastUpdateForUser(ss, userEmail)
   };
 }
@@ -1086,7 +1087,63 @@ function getAllTeachers(ss, includeMeta) {
 }
 
 /**
- * Cuenta las sesiones lectivas por cada docente
+ * Cuenta las sesiones no lectivas que solapan con clases lectivas
+ * (solapamientos excepcionales autorizados por administración).
+ * Retorna { email: count } solo para docentes con solapamientos.
+ */
+function getExceptionalOverlapCounts(ss) {
+  const teachersSheet = ss.getSheetByName(SHEET_NAMES.TEACHERS);
+  const teachersData = teachersSheet.getDataRange().getValues();
+  const headers = teachersData[2]; // Encabezados en fila 3
+  const idxEmail = headers.findIndex(h => {
+    const s = String(h).toLowerCase();
+    return s.includes("email") || s.includes("correo") || s.includes("mail");
+  });
+  const idxCode = headers.findIndex(h => h === "Código" || h === "Codigo");
+
+  if (idxEmail === -1 || idxCode === -1) return {};
+
+  // Mapa código -> email para cruzar clases con registros
+  const codeToEmail = {};
+  teachersData.slice(3).forEach(row => {
+    if (row[idxEmail] && row[idxCode]) {
+      codeToEmail[String(row[idxCode]).trim()] = normalizeEmail(row[idxEmail]);
+    }
+  });
+
+  // Set de claves de registros: "email|día|inicio"
+  const recordsSheet = ss.getSheetByName(SHEET_NAMES.RECORDS);
+  const recordsData = recordsSheet.getDataRange().getValues().slice(1);
+  const recordKeys = new Set();
+  recordsData.forEach(r => {
+    if (!r[0]) return;
+    recordKeys.add(`${normalizeEmail(r[0])}|${normalizeDay(r[1])}|${formatTime(r[2])}`);
+  });
+
+  // Para cada clase lectiva, comprobar si alguno de sus docentes
+  // tiene un registro no lectivo en la misma franja
+  const classesSheet = ss.getSheetByName(SHEET_NAMES.CLASSES);
+  const classesData = classesSheet.getDataRange().getValues().slice(1);
+  const counts = {};
+
+  classesData.forEach(row => {
+    const codes = splitTeacherCodes(row[3]); // D
+    const day = normalizeDay(row[1]);
+    const start = formatTime(row[5]);
+
+    codes.forEach(code => {
+      const email = codeToEmail[code];
+      if (email && recordKeys.has(`${email}|${day}|${start}`)) {
+        counts[email] = (counts[email] || 0) + 1;
+      }
+    });
+  });
+
+  return counts;
+}
+
+/**
+ * Cuenta las sesiones lectivas de todos los docentes
  * Retorna un objeto: { 'CODIGO_DOCENTE': count }
  */
 function getAllClassesCount(ss) {

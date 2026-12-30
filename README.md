@@ -251,8 +251,11 @@ Comodidades relacionadas:
 
 ### 4. Solapamientos excepcionales (solo administración) 🚨
 
+![Vista "Mi horario"](docs/images/vista-mi-horario.png)
+
 - Permite a los administradores registrar sesiones no lectivas sobre franjas lectivas en periodos especiales (FCT, prácticas en empresa).
 - Visualización mediante **pastillas divididas** que muestran ambas actividades simultáneamente.
+- **Indicador suave**: cuando un horario tiene solapamientos excepcionales, aparece una advertencia ámbar discreta bajo las tarjetas de estadísticas, y en la supervisión se añade un badge en la ficha del docente. No interrumpe el flujo: es informativa, no bloqueante.
 - Confirmación de seguridad mediante modal dinámico antes de realizar la acción.
 
 ### 5. Vista global (dashboard)
@@ -517,6 +520,7 @@ La UI muestra la última modificación real de cada docente. Para calcularla se 
 - **v1.3.4** — Corregido el fallo al abrir una ficha ajena como lector: las tarjetas de objetivos muestran **“—”** cuando las metas no se envían (antes rompía el render y dejaba el spinner infinito); el renderizado de fichas queda protegido contra errores.
 - **v1.3.5** — El desplegable de docentes de la administración queda **siempre activo** (antes se desactivaba al salir de la vista de horario); ahora tiene el mismo comportamiento práctico que el del lector: seleccionar un docente desde cualquier vista abre su ficha.
 - **v1.3.6** — El círculo del lector muestra las **iniciales del docente seleccionado** (como el admin); el icono del ojo solo aparece cuando no hay ficha abierta.
+- **v1.4.0** — **Indicador suave de solapamientos excepcionales**: advertencia ámbar bajo las tarjetas de estadísticas y badge en la supervisión. Se calcula en cliente (vista individual) y en servidor (supervisión).
 
 ## 📚 Referencias
 

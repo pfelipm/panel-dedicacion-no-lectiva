@@ -13,6 +13,7 @@
         myClasses: [],     // Mis clases lectivas
         teachersList: [],  // Admin Only
         allClassesCount: {}, // Admin Only: { teacherCode: count }
+        exceptionalOverlaps: {}, // Admin Only: { email: overlapCount }
         currentUser: null, // Logged in user (for Admin context)
         lastUpdate: null,  // Info de Auditoría
         isBusy: false,     // Operación de escritura en curso
@@ -144,6 +145,7 @@
         AppState.teachersList = data.teachersList || [];
         AppState.allRecords = data.allRecords || [];
         AppState.allClassesCount = data.allClassesCount || {};
+        AppState.exceptionalOverlaps = data.exceptionalOverlaps || {};
         AppState.lastUpdate = data.lastUpdate || null;
 
         // Renderizar UI base
@@ -157,6 +159,7 @@
             // Renderizar Vistas
             renderScheduleGrid();
             updateStats();
+            updateExceptionalOverlaps();
             renderLastUpdate();
             renderVersion();
         } catch (renderErr) {
@@ -593,10 +596,34 @@
         }
     }
 
+    /**
+     * Indicador suave de solapamientos excepcionales (lectiva + no lectiva
+     * en la misma franja). Se calcula en cliente desde myClasses + myRecords.
+     * Solo visible cuando hay solapamientos; si no, queda oculto.
+     */
+    function updateExceptionalOverlaps() {
+        const container = document.getElementById('exceptional-overlaps-container');
+        if (!container) return;
+
+        const overlaps = AppState.myClasses.filter(c =>
+            AppState.myRecords.some(r => r.day === c.day && r.start === c.start)
+        ).length;
+
+        if (overlaps === 0) {
+            container.classList.add('hidden');
+            return;
+        }
+
+        const word = overlaps === 1 ? 'sesión excepcional' : 'sesiones excepcionales';
+        document.getElementById('exceptional-overlaps-text').textContent =
+            `${overlaps} ${word} (solapada${overlaps === 1 ? '' : 's'} con horario lectivo)`;
+        container.classList.remove('hidden');
+    }
+
     function renderLastUpdate() {
         const container = document.getElementById('last-update-container');
         if (!container) return;
-        
+
         if (!AppState.lastUpdate) {
             container.classList.add('hidden');
             return;
@@ -694,6 +721,7 @@
                     renderUserInfo();
                     renderScheduleGrid();
                     updateStats();
+                    updateExceptionalOverlaps();
                     renderLastUpdate();
 
                     // Asegura que la ficha quede visible aunque se viniera
@@ -1982,6 +2010,16 @@
                             <div class="text-[10px] font-bold text-orange-600 uppercase">Incompleto</div>
                         </div>
                     </div>
+
+                    ${(() => {
+                        const overlapCount = AppState.exceptionalOverlaps[teacher.email] || 0;
+                        if (overlapCount === 0) return '';
+                        return `
+                        <div class="flex items-center gap-1.5 text-amber-600 text-[10px] font-semibold">
+                            <i class="ph-fill ph-arrows-up-down text-xs"></i>
+                            ${overlapCount} sesión${overlapCount === 1 ? '' : 'es'} excepcional${overlapCount === 1 ? '' : 'es'} (solapa con lectivas)
+                        </div>`;
+                    })()}
                 `;
                 container.appendChild(card);
 
