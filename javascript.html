@@ -719,8 +719,8 @@
             document.getElementById('admin-menu').classList.remove('hidden');
         }
 
-        // "Mi horario" para docentes y administración; los lectores puros
-        // consultan fichas ajenas, así que ven la sección como "Ficha de docente".
+        // "Mi horario" para quien tiene ficha docente; administración y
+        // lectores sin ficha consultan horarios ajenos: etiqueta genérica.
         const isAdmin = AppState.currentUser?.isAdmin;
         const isTeacher = !!AppState.currentUser?.profile;
         const isReader = !!AppState.currentUser?.isReader;
@@ -731,9 +731,7 @@
             navSchedule.classList.toggle('hidden', !(isTeacher || isAdmin || isReader));
         }
         if (navLabel) {
-            navLabel.textContent = (isReader && !isTeacher && !isAdmin)
-                ? 'Ficha de docente'
-                : 'Mi horario';
+            navLabel.textContent = isTeacher ? 'Mi horario' : 'Horarios de docentes';
         }
     }
 
