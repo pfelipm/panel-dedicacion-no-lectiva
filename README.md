@@ -234,6 +234,11 @@ La webapp puede abrirse mostrando directamente la ficha de un docente:
 
 El parámetro **no concede permisos**: solo preselecciona. La autorización real la hace el servidor en `getTeacherData` (administración, lector o ficha propia), y las escrituras siguen exigiendo administración en `saveSession`/`deleteSession`.
 
+Comodidades relacionadas:
+
+- La cabecera tiene un botón **Copiar enlace** (icono de copiar) que pone en el portapapeles la URL de la ficha que se está viendo, `?docente=CÓDIGO` incluido (y `canal`, cuando toca).
+- En los desplegables, el docente conectado aparece **en primer lugar y destacado** (`★ Nombre (yo)`); el resto de la lista queda en orden alfabético y sin duplicar su entrada.
+
 ### 3. Supervisión de incidencias (solo administración) 🔍
 
 - Panel que escanea en tiempo real a toda la plantilla para detectar horarios incompletos.
@@ -501,6 +506,7 @@ La UI muestra la última modificación real de cada docente. Para calcularla se 
 - **v1.2.0** — Codocencia (desdoble): la columna D de `Clases (importado)` admite varios códigos separados por comas (`PG, MN`). La sesión lectiva se asigna a cada docente, se marca con ⇄ en el horario y cuenta en los totales de clases de cada uno.
 - **v1.3.0** — Enlace directo a fichas: parámetro `?docente=CÓDIGO` (alias `codigo`); los lectores pasan a tener acceso de solo lectura a cualquier ficha (con desplegable); las metas de otros docentes no se envían a no-administración y la UI desactiva la edición donde no corresponde.
 - **v1.3.1** — La administración sin ficha docente aterriza en el **resumen semanal** en lugar de auto-seleccionar al primer docente; las fichas se abren con el desplegable o `?docente=`.
+- **v1.3.2** — Botón **Copiar enlace** en la cabecera (URL `?docente=` de la ficha vista) y desplegables con el docente conectado en primer lugar y destacado (`★ Nombre (yo)`), sin duplicar su entrada en la lista alfabética.
 
 ## 📚 Referencias
 

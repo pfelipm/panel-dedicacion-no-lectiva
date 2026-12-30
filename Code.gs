@@ -16,7 +16,7 @@ const SHEET_NAMES = {
 
 // --- VERSIÓN DE LA APP ---
 // Se muestra en el panel lateral. Actualizar al publicar cambios.
-const APP_VERSION = "1.3.1";
+const APP_VERSION = "1.3.2";
 
 // --- ACCESO POR PIN (RESPALDO DE IDENTIDAD) ---
 // La pestaña "Acceso PIN" solo aporta credenciales. Los permisos siguen
@@ -54,6 +54,15 @@ function doGet(e) {
   const rawDocente = e && e.parameter ? (e.parameter.docente || e.parameter.codigo || "") : "";
   const initialTeacherCode = String(rawDocente).trim().toUpperCase().slice(0, 12);
   template.initialTeacherCode = initialTeacherCode;
+
+  // URL del despliegue, para construir enlaces directos (?docente=) en la UI.
+  let webAppUrl = "";
+  try {
+    webAppUrl = ScriptApp.getService().getUrl() || "";
+  } catch (err) {
+    console.error("No se pudo obtener la URL del despliegue:", err);
+  }
+  template.webAppUrl = webAppUrl;
 
   // Logo configurable desde Ajustes!E2; si falta, se usa el de por defecto.
   let logoUrl = APP_LOGO_FALLBACK;

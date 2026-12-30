@@ -219,6 +219,53 @@
         return false;
     }
 
+    /**
+     * Copia al portapapeles el enlace directo (?docente=CODIGO) a la ficha
+     * que se está viendo. El enlace no concede permisos: al abrirlo, el
+     * servidor valida el rol de quien lo reciba.
+     */
+    function copyFichaLink() {
+        const code = AppState.user?.profile?.code;
+        if (!code) {
+            showToast('Selecciona primero un docente.');
+            return;
+        }
+        const base = (document.body.dataset.webappUrl || '').trim();
+        if (!base) {
+            showToast('No se puede determinar la URL de la aplicación.');
+            return;
+        }
+
+        const params = new URLSearchParams();
+        params.set('docente', String(code).trim().toUpperCase());
+        const canal = detectChannel();
+        if (canal === 'prod' || canal === 'dev') params.set('canal', canal);
+        const url = `${base}?${params.toString()}`;
+
+        const done = () => showToast(`Enlace copiado (${String(code).trim().toUpperCase()}).`);
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(url).then(done, () => fallbackCopyText(url, done));
+        } else {
+            fallbackCopyText(url, done);
+        }
+    }
+
+    // Respaldo para iframes sin permiso de portapapeles (HtmlService)
+    function fallbackCopyText(text, done) {
+        const area = document.createElement('textarea');
+        area.value = text;
+        area.className = 'fixed opacity-0 pointer-events-none';
+        document.body.appendChild(area);
+        area.select();
+        try {
+            document.execCommand('copy');
+            if (done) done();
+        } catch (err) {
+            showToast('No se pudo copiar el enlace.');
+        }
+        area.remove();
+    }
+
     function showError(err) {
         console.error("Show Error:", err);
         // Remove loading
@@ -453,6 +500,19 @@
         if (!container || !AppState.user) return;
 
         const profile = AppState.user.profile;
+        const ownProfile = AppState.currentUser?.profile || null;
+        const ownEmail = String(AppState.currentUser?.email || '').toLowerCase();
+        // El docente conectado va primero y destacado; no se repite en la lista
+        const otherTeachers = (AppState.teachersList || [])
+            .filter(t => String(t.email || '').toLowerCase() !== ownEmail);
+        const ownOptionValue = ownProfile ? escapeHtml(AppState.currentUser.email) : '';
+        const ownOptionLabel = ownProfile ? `★ ${escapeHtml(ownProfile.name)} (yo)` : '-- Seleccionar docente --';
+        const ownOptionSelected = String(AppState.user.email).toLowerCase() === ownEmail ? 'selected' : '';
+        const copyButton = `
+            <button onclick="copyFichaLink()" title="Copiar enlace directo a esta ficha" class="text-slate-400 hover:text-blue-600 transition-colors px-0.5">
+                <i class="ph ph-copy text-base"></i>
+            </button>
+        `;
         let html = '';
 
         // Case 1: Admin
@@ -466,10 +526,11 @@
                     
                     <!-- Teacher Selector -->
                     <select id="admin-teacher-selector" onchange="switchTeacher(this.value)" class="text-xs border border-slate-200 rounded-lg p-1.5 bg-slate-50 text-slate-700 focus:ring-2 focus:ring-purple-500 outline-none w-48 transition-opacity">
-                        <option value="${escapeHtml(AppState.currentUser.email)}" ${AppState.user.email === AppState.currentUser.email ? 'selected' : ''}>${profile ? 'Mi horario' : '-- Seleccionar docente --'}</option>
+                        <option value="${ownOptionValue}" ${ownOptionSelected}>${ownOptionLabel}</option>
                         <option disabled>──────────</option>
-                        ${AppState.teachersList.map(t => `<option value="${escapeHtml(t.email)}" ${AppState.user.email === t.email ? 'selected' : ''}>${escapeHtml(t.name)}</option>`).join('')}
+                        ${otherTeachers.map(t => `<option value="${escapeHtml(t.email)}" ${String(AppState.user.email).toLowerCase() === String(t.email).toLowerCase() ? 'selected' : ''}>${escapeHtml(t.name)}</option>`).join('')}
                     </select>
+                    ${copyButton}
                     
                     <!-- Avatar (User viewed) - Solo mostrar si HAY perfil seleccionado -->
                     ${profile ? `
@@ -491,9 +552,11 @@
 
                     <!-- Teacher Selector (solo lectura) -->
                     <select id="reader-teacher-selector" onchange="switchTeacher(this.value)" class="text-xs border border-slate-200 rounded-lg p-1.5 bg-slate-50 text-slate-700 focus:ring-2 focus:ring-orange-500 outline-none w-48">
-                        <option value="">-- Seleccionar docente --</option>
-                        ${AppState.teachersList.map(t => `<option value="${escapeHtml(t.email)}" ${AppState.user.email === t.email ? 'selected' : ''}>${escapeHtml(t.name)}</option>`).join('')}
+                        <option value="${ownOptionValue}" ${ownOptionSelected}>${ownOptionLabel}</option>
+                        <option disabled>──────────</option>
+                        ${otherTeachers.map(t => `<option value="${escapeHtml(t.email)}" ${String(AppState.user.email).toLowerCase() === String(t.email).toLowerCase() ? 'selected' : ''}>${escapeHtml(t.name)}</option>`).join('')}
                     </select>
+                    ${copyButton}
 
                      <div class="h-8 w-8 bg-orange-50 text-orange-600 rounded-full flex items-center justify-center font-bold text-xs border border-orange-200">
                        <i class="ph-fill ph-eye"></i>
@@ -508,6 +571,7 @@
                     <span class="font-medium text-slate-700 leading-tight">${escapeHtml(profile.name)}</span>
                     <span class="text-[10px] text-slate-400">${escapeHtml(AppState.currentUser?.email || '')}</span>
                 </div>
+                ${copyButton}
                 <div class="h-8 w-8 bg-blue-100 text-blue-700 rounded-full flex items-center justify-center font-bold text-xs" title="${escapeHtml(profile.code)}">
                   ${escapeHtml(profile.code)}
                 </div>
