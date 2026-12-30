@@ -2079,18 +2079,6 @@
         document.querySelectorAll('.view-section').forEach(el => el.classList.add('hidden'));
         document.getElementById(`view-${viewId}`).classList.remove('hidden');
 
-        // UX Admin
-        const adminSelector = document.getElementById('admin-teacher-selector');
-        if (adminSelector) {
-            if (viewId === 'my-schedule') {
-                adminSelector.disabled = false;
-                adminSelector.classList.remove('opacity-50', 'cursor-not-allowed');
-            } else {
-                adminSelector.disabled = true;
-                adminSelector.classList.add('opacity-50', 'cursor-not-allowed');
-            }
-        }
-
         // Init Dashboard on navigate if needed (or just once)
         if (viewId === 'dashboard') {
             if (!globalViewInitialized) {
