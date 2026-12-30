@@ -176,17 +176,12 @@
         const wantedCode = (document.body.dataset.initialTeacher || '').trim();
         if (wantedCode && openTeacherByCode(wantedCode)) return;
 
-        // Logic: Pure Reader -> Force Dashboard
-        if (AppState.currentUser.isReader && !AppState.currentUser.isAdmin && !data.user.profile) {
-            console.log("Pure Reader detected: switching to Dashboard...");
+        // Administración y lectores sin ficha docente: aterrizan en el
+        // resumen semanal. Las fichas se abren con el desplegable o ?docente=.
+        if (!data.user.profile && (AppState.currentUser.isAdmin || AppState.currentUser.isReader)) {
+            console.log("Perfil sin ficha docente: switching to Dashboard...");
             navigate('dashboard');
             return;
-        }
-
-        // UX Pure Admin Check: If admin has no profile (non-teaching), auto-select first teacher
-        if (AppState.currentUser.isAdmin && !data.user.profile && AppState.teachersList.length > 0) {
-            console.log("Pure Admin detected: switching to first teacher view...");
-            switchTeacher(AppState.teachersList[0].email);
         }
     }
 

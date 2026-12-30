@@ -215,6 +215,8 @@ Consecuencias de seguridad:
 - **Administrador**: puede ver y modificar el horario de cualquier docente y acceder a las herramientas de supervisión. La configuración (roles, tipos de sesión y grupos) se gestiona directamente en `Ajustes`.
 - **Lector**: acceso en solo lectura a la vista global **y a cualquier ficha individual** (desplegable o enlace `?docente=`). No puede crear, modificar ni eliminar; las metas de otros docentes no se le envían.
 
+> **Vista por defecto al abrir la app:** los docentes aterrizan en **“Mi horario”** (su ficha); la administración y los lectores **sin ficha docente** aterrizan en el **resumen semanal** y abren fichas con el desplegable o con `?docente=`.
+
 > La vista global es visible para **todo el profesorado autorizado**: su objetivo es que el claustro sepa quién tiene guardias, tutorías o está en horario de gestión. Las observaciones de cada sesión también son visibles para el resto de docentes en los tooltips.
 
 ### 2.1. Enlace directo a una ficha (`?docente=CÓDIGO`)
@@ -498,6 +500,7 @@ La UI muestra la última modificación real de cada docente. Para calcularla se 
 - **v1.1.1** — Ajustes: la columna `Tipo` de `Auditoría` queda vacía en los accesos, más aire en los inputs del PIN, eliminación de la recarga tras el login (overlay no destructivo, reintento de carga y `try/catch` de renderizado).
 - **v1.2.0** — Codocencia (desdoble): la columna D de `Clases (importado)` admite varios códigos separados por comas (`PG, MN`). La sesión lectiva se asigna a cada docente, se marca con ⇄ en el horario y cuenta en los totales de clases de cada uno.
 - **v1.3.0** — Enlace directo a fichas: parámetro `?docente=CÓDIGO` (alias `codigo`); los lectores pasan a tener acceso de solo lectura a cualquier ficha (con desplegable); las metas de otros docentes no se envían a no-administración y la UI desactiva la edición donde no corresponde.
+- **v1.3.1** — La administración sin ficha docente aterriza en el **resumen semanal** en lugar de auto-seleccionar al primer docente; las fichas se abren con el desplegable o `?docente=`.
 
 ## 📚 Referencias
 
