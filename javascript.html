@@ -72,6 +72,19 @@
         return !!(err && err.message && err.message.indexOf('[AUTH]') !== -1);
     }
 
+    /**
+     * ¿Puede el usuario editar la ficha que está viendo?
+     * - Administración: siempre (cualquier ficha).
+     * - Docente: solo su propia ficha.
+     * - Lector: nunca (las fichas ajenas son solo lectura).
+     */
+    function canEditSchedule() {
+        const cu = AppState.currentUser;
+        if (!cu) return false;
+        if (cu.isAdmin) return true;
+        return !!AppState.user && String(AppState.user.email).toLowerCase() === String(cu.email).toLowerCase();
+    }
+
     // Flags para no duplicar listeners si initApp se ejecuta de nuevo (rollback)
     let dropdownListenersBound = false;
     let globalViewInitialized = false;
@@ -158,6 +171,11 @@
         document.getElementById('loading')?.classList.add('fade-out');
         setTimeout(() => document.getElementById('loading')?.remove(), 500);
 
+        // Ficha inicial vía ?docente=CODIGO (solo preselecciona; el servidor
+        // valida los permisos al pedir los datos en getTeacherData).
+        const wantedCode = (document.body.dataset.initialTeacher || '').trim();
+        if (wantedCode && openTeacherByCode(wantedCode)) return;
+
         // Logic: Pure Reader -> Force Dashboard
         if (AppState.currentUser.isReader && !AppState.currentUser.isAdmin && !data.user.profile) {
             console.log("Pure Reader detected: switching to Dashboard...");
@@ -170,6 +188,40 @@
             console.log("Pure Admin detected: switching to first teacher view...");
             switchTeacher(AppState.teachersList[0].email);
         }
+    }
+
+    /**
+     * Abre la ficha del docente indicado por código (?docente=CODIGO).
+     * Devuelve true si se inició la carga de esa ficha.
+     * La autorización real la hace el servidor en getTeacherData.
+     */
+    function openTeacherByCode(code) {
+        const wanted = String(code || '').trim().toUpperCase();
+        if (!wanted) return false;
+
+        const teacher = (AppState.teachersList || [])
+            .find(t => String(t.code || '').trim().toUpperCase() === wanted);
+
+        if (!teacher) {
+            showToast(`No hay ningún docente con el código ${escapeHtml(wanted)}.`);
+            return false;
+        }
+
+        const cu = AppState.currentUser;
+        const isSelf = String(teacher.email).toLowerCase() === String(cu.email).toLowerCase();
+
+        // Administración y lectores pueden consultar cualquier ficha
+        // (el lector la verá en solo lectura).
+        if (cu.isAdmin || cu.isReader) {
+            switchTeacher(teacher.email);
+            return true;
+        }
+
+        // Un docente con su propio código: ya está en su ficha.
+        if (isSelf) return false;
+
+        showToast(`No tienes permisos para abrir la ficha de ${escapeHtml(teacher.name || wanted)}.`);
+        return false;
     }
 
     function showError(err) {
@@ -433,7 +485,7 @@
                 </div>
             `;
         }
-        // Case 2: Reader
+        // Case 2: Reader (acceso de lectura a cualquier ficha)
         else if (AppState.currentUser?.isReader) {
             html = `
                 <div class="flex items-center gap-3">
@@ -441,6 +493,13 @@
                         <span class="bg-orange-100 text-orange-700 text-[10px] font-bold px-1.5 py-0.5 rounded uppercase tracking-wider mb-0.5">Lector</span>
                         <span class="text-[10px] text-slate-400">${escapeHtml(AppState.currentUser.email)}</span>
                     </div>
+
+                    <!-- Teacher Selector (solo lectura) -->
+                    <select id="reader-teacher-selector" onchange="switchTeacher(this.value)" class="text-xs border border-slate-200 rounded-lg p-1.5 bg-slate-50 text-slate-700 focus:ring-2 focus:ring-orange-500 outline-none w-48">
+                        <option value="">-- Seleccionar docente --</option>
+                        ${AppState.teachersList.map(t => `<option value="${escapeHtml(t.email)}" ${AppState.user.email === t.email ? 'selected' : ''}>${escapeHtml(t.name)}</option>`).join('')}
+                    </select>
+
                      <div class="h-8 w-8 bg-orange-50 text-orange-600 rounded-full flex items-center justify-center font-bold text-xs border border-orange-200">
                        <i class="ph-fill ph-eye"></i>
                     </div>
@@ -570,6 +629,10 @@
                 updateStats();
                 renderLastUpdate();
 
+                // Asegura que la ficha quede visible aunque se viniera
+                // desde el resumen global o la supervisión.
+                navigate('my-schedule');
+
                 hideLoading();
             })
             .withFailureHandler((err) => {
@@ -597,17 +660,21 @@
             document.getElementById('admin-menu').classList.remove('hidden');
         }
 
-        // Hide "Mi Horario" only for Pure Readers (Not Admin and No Profile)
+        // "Mi horario" para docentes y administración; los lectores puros
+        // consultan fichas ajenas, así que ven la sección como "Ficha de docente".
         const isAdmin = AppState.currentUser?.isAdmin;
         const isTeacher = !!AppState.currentUser?.profile;
+        const isReader = !!AppState.currentUser?.isReader;
         const navSchedule = document.querySelector('[onclick="navigate(\'my-schedule\')"]');
+        const navLabel = document.getElementById('nav-schedule-label');
 
         if (navSchedule) {
-            if (isTeacher || isAdmin) {
-                navSchedule.classList.remove('hidden');
-            } else {
-                navSchedule.classList.add('hidden');
-            }
+            navSchedule.classList.toggle('hidden', !(isTeacher || isAdmin || isReader));
+        }
+        if (navLabel) {
+            navLabel.textContent = (isReader && !isTeacher && !isAdmin)
+                ? 'Ficha de docente'
+                : 'Mi horario';
         }
     }
 
@@ -653,7 +720,7 @@
 
                 // Obtener grupos permitidos del perfil del docente (separados por coma/espacio)
                 let allowedGroups = [];
-                const rawGroups = AppState.user.profile.metas.tutoria;
+                const rawGroups = AppState.user?.profile?.metas?.tutoria;
                 if (rawGroups) {
                     // Split por comas, espacios, puntos y comas
                     allowedGroups = String(rawGroups).split(/[\s,;]+/).filter(Boolean); // Remove empty
@@ -816,8 +883,11 @@
         td.classList.add("overflow-hidden");
 
         const container = document.createElement('div');
-        container.className = "h-full w-full min-h-0 flex flex-row gap-0.5 cursor-pointer overflow-hidden";
-        container.onclick = () => openEditor(day, start, end, recordData);
+        const editableSplit = canEditSchedule();
+        container.className = `h-full w-full min-h-0 flex flex-row gap-0.5 overflow-hidden${editableSplit ? ' cursor-pointer' : ''}`;
+        if (editableSplit) {
+            container.onclick = () => openEditor(day, start, end, recordData);
+        }
 
         // Mitad izquierda: clase lectiva
         const classPart = document.createElement('div');
@@ -880,7 +950,8 @@
                 baseClasses = "bg-[#e6cff2] text-slate-700 border border-slate-300";
             }
 
-            el.className = `cursor-pointer h-full w-full rounded-md p-2 text-xs transition-transform hover:scale-[1.02] active:scale-95 shadow-sm ${baseClasses} relative group/card`;
+            const editableRecord = canEditSchedule();
+            el.className = `${editableRecord ? 'cursor-pointer ' : ''}h-full w-full rounded-md p-2 text-xs transition-transform ${editableRecord ? 'hover:scale-[1.02] active:scale-95 ' : ''}shadow-sm ${baseClasses} relative group/card`;
 
             // Formateo Texto
             let titleText = existingRecord.type;
@@ -914,16 +985,23 @@
                     ${subtitleHtml}
                     ${infoIconHtml}
                     `;
-            el.onclick = () => openEditor(day, start, end, existingRecord);
+            if (editableRecord) {
+                el.onclick = () => openEditor(day, start, end, existingRecord);
+            }
             td.appendChild(el);
 
-        } else {
+        } else if (canEditSchedule()) {
             // -- VACÍO (Click para crear) --
             const btn = document.createElement('button');
             btn.className = "w-full h-full rounded-md border border-slate-200 border-dashed text-slate-300 hover:text-blue-500 hover:border-blue-300 hover:bg-blue-50/30 transition-all flex items-center justify-center group";
             btn.innerHTML = `<i class="ph ph-plus text-xl opacity-0 group-hover:opacity-100"></i>`;
             btn.onclick = () => openEditor(day, start, end, null);
             td.appendChild(btn);
+        } else {
+            // -- VACÍO (solo lectura): sin botón de creación --
+            const placeholder = document.createElement('div');
+            placeholder.className = "w-full h-full rounded-md border border-slate-200 border-dashed opacity-60";
+            td.appendChild(placeholder);
         }
     }
 
@@ -934,6 +1012,7 @@
 
     function openEditor(day, start, end, existingRecord) {
         if (AppState.isBusy) return;
+        if (!canEditSchedule()) return;
         currentEditing = { day, start, end };
 
         // Título
@@ -1112,13 +1191,20 @@
         });
     });
 
-    function showCrudToast(text) {
+    function showCrudToast(text, opts = {}) {
         const toast = document.getElementById('crud-toast');
+        const icon = toast.querySelector('i');
+        if (icon) icon.classList.toggle('hidden', !!opts.hideSpinner);
         toast.querySelector('span').textContent = text;
         toast.classList.remove('translate-y-20', 'opacity-0');
         setTimeout(() => {
             toast.classList.add('translate-y-20', 'opacity-0');
         }, 3000); // Hide after 3s approx
+    }
+
+    // Aviso discreto sin spinner (permisos, códigos no encontrados...)
+    function showToast(text) {
+        showCrudToast(text, { hideSpinner: true });
     }
 
     // --- BLOQUEO DE ESCRITURAS CONCURRENTES ---

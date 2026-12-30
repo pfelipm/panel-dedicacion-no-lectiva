@@ -213,9 +213,24 @@ Consecuencias de seguridad:
 
 - **Docente**: acceso a su propio horario y estadísticas personales, además de la vista global del claustro.
 - **Administrador**: puede ver y modificar el horario de cualquier docente y acceder a las herramientas de supervisión. La configuración (roles, tipos de sesión y grupos) se gestiona directamente en `Ajustes`.
-- **Lector**: acceso en solo lectura a la vista global.
+- **Lector**: acceso en solo lectura a la vista global **y a cualquier ficha individual** (desplegable o enlace `?docente=`). No puede crear, modificar ni eliminar; las metas de otros docentes no se le envían.
 
 > La vista global es visible para **todo el profesorado autorizado**: su objetivo es que el claustro sepa quién tiene guardias, tutorías o está en horario de gestión. Las observaciones de cada sesión también son visibles para el resto de docentes en los tooltips.
+
+### 2.1. Enlace directo a una ficha (`?docente=CÓDIGO`)
+
+La webapp puede abrirse mostrando directamente la ficha de un docente:
+
+```text
+.../exec?docente=PG        (alias: ?codigo=PG)
+```
+
+- **Administración**: abre la ficha en modo edición, igual que el desplegable.
+- **Lector**: abre la ficha en solo lectura (celdas sin “+” ni clics de edición).
+- **Docente**: solo si el código es el suyo (que ya es la vista por defecto); si es otro, muestra un aviso y abre su propia ficha.
+- Un código inexistente muestra un aviso y la app abre lo que corresponda (ficha propia o vista global).
+
+El parámetro **no concede permisos**: solo preselecciona. La autorización real la hace el servidor en `getTeacherData` (administración, lector o ficha propia), y las escrituras siguen exigiendo administración en `saveSession`/`deleteSession`.
 
 ### 3. Supervisión de incidencias (solo administración) 🔍
 
@@ -444,6 +459,7 @@ La UI muestra la última modificación real de cada docente. Para calcularla se 
 
 - **Primera barrera: `access: DOMAIN`.** Solo cuentas del dominio pueden cargar la webapp. El PIN es un respaldo para cuando Google resuelve una cuenta del dominio distinta de la deseada.
 - **Autorización separada de autenticación.** El PIN no concede rol: el email debe estar en `Ajustes`/`Resumen HS`. La autorización se comprueba en cada llamada con `assertAuthorized`.
+- **Lectores sin escritura.** `getTeacherData` sirve datos a administración, lectores y ficha propia, pero las escrituras (`saveSession`/`deleteSession`) siguen exigiendo administración para fichas ajenas y bloquean a lectores puros. Además, las metas de otros docentes no se envían a quien no es administración.
 - **Token opaco de 8 h.** UUID en `ScriptProperties`; caduca y se puede revocar. No se guarda el PIN en el navegador.
 - **Rate limit.** 5 intentos → 5 minutos por email. Con un PIN largo el riesgo de fuerza bruta es bajo; el bloqueo protege sobre todo frente a errores y ataques oportunistas.
 - **Auditoría de accesos.** Cada intento queda registrado con el email y la acción.
@@ -481,6 +497,7 @@ La UI muestra la última modificación real de cada docente. Para calcularla se 
 - **v1.1.0** — Acceso de respaldo con PIN para el problema de multi-login de Google: pestaña `Acceso PIN`, token de 8 h, rate limit, auditoría de accesos y modal de entrada.
 - **v1.1.1** — Ajustes: la columna `Tipo` de `Auditoría` queda vacía en los accesos, más aire en los inputs del PIN, eliminación de la recarga tras el login (overlay no destructivo, reintento de carga y `try/catch` de renderizado).
 - **v1.2.0** — Codocencia (desdoble): la columna D de `Clases (importado)` admite varios códigos separados por comas (`PG, MN`). La sesión lectiva se asigna a cada docente, se marca con ⇄ en el horario y cuenta en los totales de clases de cada uno.
+- **v1.3.0** — Enlace directo a fichas: parámetro `?docente=CÓDIGO` (alias `codigo`); los lectores pasan a tener acceso de solo lectura a cualquier ficha (con desplegable); las metas de otros docentes no se envían a no-administración y la UI desactiva la edición donde no corresponde.
 
 ## 📚 Referencias
 

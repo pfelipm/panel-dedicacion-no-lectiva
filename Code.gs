@@ -16,7 +16,7 @@ const SHEET_NAMES = {
 
 // --- VERSIÓN DE LA APP ---
 // Se muestra en el panel lateral. Actualizar al publicar cambios.
-const APP_VERSION = "1.2.0";
+const APP_VERSION = "1.3.0";
 
 // --- ACCESO POR PIN (RESPALDO DE IDENTIDAD) ---
 // La pestaña "Acceso PIN" solo aporta credenciales. Los permisos siguen
@@ -48,6 +48,12 @@ function doGet(e) {
   template.canal = canal;
   template.canalLabel = canal || '—';
   template.appVersion = APP_VERSION;
+
+  // Ficha inicial vía ?docente=CODIGO (alias: codigo). Solo preselecciona:
+  // los permisos se comprueban en el servidor al pedir los datos.
+  const rawDocente = e && e.parameter ? (e.parameter.docente || e.parameter.codigo || "") : "";
+  const initialTeacherCode = String(rawDocente).trim().toUpperCase().slice(0, 12);
+  template.initialTeacherCode = initialTeacherCode;
 
   // Logo configurable desde Ajustes!E2; si falta, se usa el de por defecto.
   let logoUrl = APP_LOGO_FALLBACK;
@@ -424,17 +430,32 @@ function getInitialData(sessionToken) {
 /**
  * Endpoint para cambiar de docente (Solo Admin)
  */
+/**
+ * Endpoint para cambiar de docente (desplegable o ?docente=CODIGO).
+ * Acceso: administración (edición), lectores (solo lectura) y el propio
+ * docente (su ficha). Las escrituras siguen exigiendo administración:
+ * este endpoint solo sirve datos.
+ * Las metas (objetivos de supervisión) solo viajan para administración
+ * o para la propia ficha.
+ */
 function getTeacherData(sessionToken, targetEmail) {
   const userEmail = PinAuth.getCurrentUserEmail(sessionToken);
   const ss = SpreadsheetApp.getActiveSpreadsheet();
 
-  if (!checkAdmin(ss, userEmail)) {
-    throw new Error("Acceso denegado: No eres administrador.");
+  const access = assertAuthorized(ss, userEmail);
+  const isSelf = normalizeEmail(targetEmail) === normalizeEmail(userEmail);
+  if (!access.isAdmin && !access.isReader && !isSelf) {
+    throw new Error("Acceso denegado: no puedes consultar la ficha de otro docente.");
   }
 
   const profile = getTeacherProfile(ss, targetEmail);
   if (!profile) {
     throw new Error("Docente no encontrado.");
+  }
+
+  // Metas: datos de supervisión; no se envían a lectores en fichas ajenas.
+  if (!access.isAdmin && !isSelf) {
+    delete profile.metas;
   }
 
   return {

@@ -14,7 +14,7 @@
 </head>
 
 <body class="bg-slate-50 text-slate-900 font-sans h-screen flex flex-col overflow-hidden"
-  data-canal="<?= canal ?>" data-app-version="<?= appVersion ?>">
+  data-canal="<?= canal ?>" data-app-version="<?= appVersion ?>" data-initial-teacher="<?= initialTeacherCode ?>">
 
   <!-- LOADING OVERLAY (Initial) -->
   <div id="loading" class="fixed inset-0 bg-white/80 z-50 flex flex-col items-center justify-center backdrop-blur-sm">
@@ -61,7 +61,7 @@
         <button onclick="navigate('my-schedule')"
           class="nav-item active w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium bg-blue-50 text-blue-700 transition-colors">
           <i class="ph ph-user-circle text-lg"></i>
-          Mi horario
+          <span id="nav-schedule-label">Mi horario</span>
         </button>
 
         <div id="admin-menu" class="hidden mt-6 pt-6 border-t border-slate-100">
