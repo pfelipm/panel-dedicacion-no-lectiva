@@ -2015,7 +2015,7 @@
                         const overlapCount = AppState.exceptionalOverlaps[teacher.email] || 0;
                         if (overlapCount === 0) return '';
                         return `
-                        <div class="flex items-center gap-1.5 text-amber-600 text-[10px] font-semibold">
+                        <div class="bg-amber-50 border border-amber-200 text-amber-700 px-3 py-1.5 rounded-lg flex items-center gap-1.5 text-[10px] font-semibold">
                             <i class="ph-fill ph-arrows-up-down text-xs"></i>
                             ${overlapCount} sesión${overlapCount === 1 ? '' : 'es'} excepcional${overlapCount === 1 ? '' : 'es'} (solapa con lectivas)
                         </div>`;

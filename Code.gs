@@ -16,7 +16,7 @@ const SHEET_NAMES = {
 
 // --- VERSIÓN DE LA APP ---
 // Se muestra en el panel lateral. Actualizar al publicar cambios.
-const APP_VERSION = "1.4.0";
+const APP_VERSION = "1.4.1";
 
 // --- ACCESO POR PIN (RESPALDO DE IDENTIDAD) ---
 // La pestaña "Acceso PIN" solo aporta credenciales. Los permisos siguen
