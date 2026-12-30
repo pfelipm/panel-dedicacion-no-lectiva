@@ -2017,7 +2017,7 @@
                         return `
                         <div class="bg-amber-50 border border-amber-200 text-amber-700 px-3 py-1.5 rounded-lg flex items-center gap-1.5 text-[10px] font-semibold">
                             <i class="ph-fill ph-arrows-up-down text-xs"></i>
-                            ${overlapCount} sesión${overlapCount === 1 ? '' : 'es'} excepcional${overlapCount === 1 ? '' : 'es'} (solapa con lectivas)
+                            ${overlapCount} ${overlapCount === 1 ? 'sesión' : 'sesiones'} excepcional${overlapCount === 1 ? '' : 'es'} (solapa${overlapCount === 1 ? '' : 's'} con lectivas)
                         </div>`;
                     })()}
                 `;
