@@ -558,9 +558,15 @@
                     </select>
                     ${copyButton}
 
+                     ${profile ? `
+                     <div class="h-8 w-8 bg-orange-100 text-orange-700 rounded-full flex items-center justify-center font-bold text-xs border border-orange-200" title="${escapeHtml(profile.name)}">
+                       ${escapeHtml(profile.code)}
+                     </div>
+                     ` : `
                      <div class="h-8 w-8 bg-orange-50 text-orange-600 rounded-full flex items-center justify-center font-bold text-xs border border-orange-200">
                        <i class="ph-fill ph-eye"></i>
-                    </div>
+                     </div>
+                     `}
                 </div>
             `;
         }

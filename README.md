@@ -516,6 +516,7 @@ La UI muestra la última modificación real de cada docente. Para calcularla se 
 - **v1.3.3** — El menú lateral se llama **“Horarios de docentes”** para administración y lectores sin ficha docente (antes “Mi horario”/“Ficha de docente”); quien tiene ficha sigue viendo “Mi horario”.
 - **v1.3.4** — Corregido el fallo al abrir una ficha ajena como lector: las tarjetas de objetivos muestran **“—”** cuando las metas no se envían (antes rompía el render y dejaba el spinner infinito); el renderizado de fichas queda protegido contra errores.
 - **v1.3.5** — El desplegable de docentes de la administración queda **siempre activo** (antes se desactivaba al salir de la vista de horario); ahora tiene el mismo comportamiento práctico que el del lector: seleccionar un docente desde cualquier vista abre su ficha.
+- **v1.3.6** — El círculo del lector muestra las **iniciales del docente seleccionado** (como el admin); el icono del ojo solo aparece cuando no hay ficha abierta.
 
 ## 📚 Referencias
 
