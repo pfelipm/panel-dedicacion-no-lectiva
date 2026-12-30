@@ -508,6 +508,7 @@ La UI muestra la última modificación real de cada docente. Para calcularla se 
 - **v1.3.1** — La administración sin ficha docente aterriza en el **resumen semanal** en lugar de auto-seleccionar al primer docente; las fichas se abren con el desplegable o `?docente=`.
 - **v1.3.2** — Botón **Copiar enlace** en la cabecera (URL `?docente=` de la ficha vista) y desplegables con el docente conectado en primer lugar y destacado (`★ Nombre (yo)`), sin duplicar su entrada en la lista alfabética.
 - **v1.3.3** — El menú lateral se llama **“Horarios de docentes”** para administración y lectores sin ficha docente (antes “Mi horario”/“Ficha de docente”); quien tiene ficha sigue viendo “Mi horario”.
+- **v1.3.4** — Corregido el fallo al abrir una ficha ajena como lector: las tarjetas de objetivos muestran **“—”** cuando las metas no se envían (antes rompía el render y dejaba el spinner infinito); el renderizado de fichas queda protegido contra errores.
 
 ## 📚 Referencias
 

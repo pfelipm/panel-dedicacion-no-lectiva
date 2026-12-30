@@ -682,15 +682,23 @@
                 AppState.lastUpdate = data.lastUpdate || null;
 
                 // Keep Admin privileges in UI logic by using currentUser
-                // Re-render
-                renderUserInfo();
-                renderScheduleGrid();
-                updateStats();
-                renderLastUpdate();
+                // Re-render (con salvaguarda: un error de renderizado no
+                // debe dejar el spinner eterno)
+                try {
+                    renderUserInfo();
+                    renderScheduleGrid();
+                    updateStats();
+                    renderLastUpdate();
 
-                // Asegura que la ficha quede visible aunque se viniera
-                // desde el resumen global o la supervisión.
-                navigate('my-schedule');
+                    // Asegura que la ficha quede visible aunque se viniera
+                    // desde el resumen global o la supervisión.
+                    navigate('my-schedule');
+                } catch (renderErr) {
+                    console.error("Error renderizando la ficha:", renderErr);
+                    hideLoading();
+                    showError({ message: "No se ha podido renderizar la ficha. Reintenta o recarga la página." });
+                    return;
+                }
 
                 hideLoading();
             })
@@ -1413,6 +1421,12 @@
     function updateStats() {
         if (!AppState.user.profile) return;
 
+        // Metas: pueden no llegar (p. ej. lectores en fichas ajenas). Sin
+        // metas se muestran los objetivos como "—", nunca como 0.
+        const metas = AppState.user.profile.metas || null;
+        let guardiasMeta = 0;
+        let visualTarget = 0;
+
         // Calcular totales
         let guardiasCount = 0;
         const tutoriasGroups = new Set(); // Grupos únicos cubiertos
@@ -1432,27 +1446,30 @@
         document.getElementById('stat-guardias').textContent = guardiasCount;
 
         // Guardias Target
-        const guardiasMeta = Math.round(AppState.user.profile.metas.guardias || 0);
+        if (!metas) {
+            document.getElementById('stat-guardias-target').textContent = '—';
+        } else {
+            guardiasMeta = Math.round(metas.guardias || 0);
 
-        // Show Target + Badge if excess
-        // Show Target + Badge if excess
-        if (guardiasCount > guardiasMeta) {
-            const extra = guardiasCount - guardiasMeta;
-            // Badge inline, "Objetivo:" is already in HTML parent
-            document.getElementById('stat-guardias-target').innerHTML = `
+            // Show Target + Badge if excess
+            if (guardiasCount > guardiasMeta) {
+                const extra = guardiasCount - guardiasMeta;
+                // Badge inline, "Objetivo:" is already in HTML parent
+                document.getElementById('stat-guardias-target').innerHTML = `
                     ${guardiasMeta}
                     <span class="ml-1 text-[10px] bg-blue-50 text-blue-600 px-1.5 rounded border border-blue-100 font-semibold align-middle" title="${extra} sesión extra">+${extra}</span>
                     `;
-        } else {
-            document.getElementById('stat-guardias-target').textContent = `${guardiasMeta}`;
+            } else {
+                document.getElementById('stat-guardias-target').textContent = `${guardiasMeta}`;
+            }
         }
 
         // Clases Semanales
         document.getElementById('stat-classes').textContent = AppState.myClasses.length;
 
         // Validar Tutorías
-        const requiredTutoria = AppState.user.profile.metas.tutoria; // String o bool
-        const isRequired = requiredTutoria && requiredTutoria.toString().toLowerCase() !== 'no' && requiredTutoria !== '';
+        const requiredTutoria = metas ? metas.tutoria : null; // String o bool
+        const isRequired = !!requiredTutoria && requiredTutoria.toString().toLowerCase() !== 'no' && requiredTutoria !== '';
 
         const tutElem = document.getElementById('stat-tutorias');
         const tutTarget = document.getElementById('stat-tutorias-target');
@@ -1496,31 +1513,35 @@
             }
 
         } else {
-            tutTarget.textContent = "No requeridas";
+            tutTarget.textContent = metas ? "No requeridas" : "—";
             tutElem.className = "text-2xl font-bold text-slate-400";
             // Icon Logic Tutorias (Not Required) -> Hide or neutral
             iconTutorias.className = "ph-fill ph-check-circle absolute top-4 right-4 text-xl text-slate-200 transaction-colors duration-300";
         }
 
         // Progress Bar & Meta Total
-        const metaStr = AppState.user.profile.metas.totalNonTeaching; // "X" o "X h"
-        // Parse & Round Target (Integer sessions always)
-        let metaVal = 0;
-        if (typeof metaStr === 'number') metaVal = metaStr;
-        else if (typeof metaStr === 'string') metaVal = parseFloat(metaStr) || 0;
+        if (!metas) {
+            document.getElementById('stat-meta').textContent = '—';
+        } else {
+            const metaStr = metas.totalNonTeaching; // "X" o "X h"
+            // Parse & Round Target (Integer sessions always)
+            let metaVal = 0;
+            if (typeof metaStr === 'number') metaVal = metaStr;
+            else if (typeof metaStr === 'string') metaVal = parseFloat(metaStr) || 0;
 
-        const visualTarget = Math.round(metaVal);
+            visualTarget = Math.round(metaVal);
 
-        // Show Target + Badge if excess
-        if (totalSessions > visualTarget) {
-            const extra = totalSessions - visualTarget;
-            // Badge inline, "Objetivo:" is already in HTML parent
-            document.getElementById('stat-meta').innerHTML = `
+            // Show Target + Badge if excess
+            if (totalSessions > visualTarget) {
+                const extra = totalSessions - visualTarget;
+                // Badge inline, "Objetivo:" is already in HTML parent
+                document.getElementById('stat-meta').innerHTML = `
                     ${visualTarget}
                     <span class="ml-1 text-[10px] bg-blue-50 text-blue-600 px-1.5 rounded border border-blue-100 font-semibold align-middle" title="${extra} sesión extra">+${extra}</span>
                     `;
-        } else {
-            document.getElementById('stat-meta').textContent = `${visualTarget}`;
+            } else {
+                document.getElementById('stat-meta').textContent = `${visualTarget}`;
+            }
         }
 
         // Restore/Ensure Progress Bar Calculation
@@ -1529,30 +1550,39 @@
 
 
         // Icon Logic Total Dedication (Strict Integer Comparison)
-        if (totalSessions >= visualTarget) {
-            iconTotal.className = "ph-fill ph-check-circle absolute top-4 right-4 text-xl text-emerald-500 transaction-colors duration-300";
+        // Sin metas (ficha ajena sin permiso de objetivos): iconos neutros
+        // y sin badge de estado, que depende de los objetivos.
+        if (!metas) {
+            iconTotal.className = "ph-fill ph-check-circle absolute top-4 right-4 text-xl text-slate-200 transaction-colors duration-300";
+            iconGuardias.className = "ph-fill ph-check-circle absolute top-4 right-4 text-xl text-slate-200 transaction-colors duration-300";
+            const badgeSinMetas = document.getElementById('status-badge');
+            if (badgeSinMetas) badgeSinMetas.classList.add('hidden');
         } else {
-            iconTotal.className = "ph-fill ph-warning absolute top-4 right-4 text-xl text-amber-500 transaction-colors duration-300";
-        }
+            if (totalSessions >= visualTarget) {
+                iconTotal.className = "ph-fill ph-check-circle absolute top-4 right-4 text-xl text-emerald-500 transaction-colors duration-300";
+            } else {
+                iconTotal.className = "ph-fill ph-warning absolute top-4 right-4 text-xl text-amber-500 transaction-colors duration-300";
+            }
 
-        // Icon Logic Guardias
-        if (guardiasCount >= guardiasMeta) {
-            iconGuardias.className = "ph-fill ph-check-circle absolute top-4 right-4 text-xl text-emerald-500 transaction-colors duration-300";
-        } else {
-            iconGuardias.className = "ph-fill ph-warning absolute top-4 right-4 text-xl text-amber-500 transaction-colors duration-300";
-        }
+            // Icon Logic Guardias
+            if (guardiasCount >= guardiasMeta) {
+                iconGuardias.className = "ph-fill ph-check-circle absolute top-4 right-4 text-xl text-emerald-500 transaction-colors duration-300";
+            } else {
+                iconGuardias.className = "ph-fill ph-warning absolute top-4 right-4 text-xl text-amber-500 transaction-colors duration-300";
+            }
 
-        // Badge General validation
-        // Consistent Logic: "Complete" if total >= rounded target AND guardias >= rounded target
-        const badge = document.getElementById('status-badge');
+            // Badge General validation
+            // Consistent Logic: "Complete" if total >= rounded target AND guardias >= rounded target
+            const badge = document.getElementById('status-badge');
 
-        // Use visualTarget (Total) and guardiasMeta (Guardias) for consistency
-        if (totalSessions >= visualTarget && guardiasCount >= guardiasMeta) {
-            badge.textContent = "COMPLETO";
-            badge.className = "px-2 py-1 rounded-md bg-emerald-100 text-emerald-600 text-xs font-bold";
-        } else {
-            badge.textContent = "PENDIENTE";
-            badge.className = "px-2 py-1 rounded-md bg-orange-100 text-orange-600 text-xs font-bold";
+            // Use visualTarget (Total) and guardiasMeta (Guardias) for consistency
+            if (totalSessions >= visualTarget && guardiasCount >= guardiasMeta) {
+                badge.textContent = "COMPLETO";
+                badge.className = "px-2 py-1 rounded-md bg-emerald-100 text-emerald-600 text-xs font-bold";
+            } else {
+                badge.textContent = "PENDIENTE";
+                badge.className = "px-2 py-1 rounded-md bg-orange-100 text-orange-600 text-xs font-bold";
+            }
         }
     }
 
