@@ -205,6 +205,8 @@ Consecuencias de seguridad:
 
 ### 1. Planificador semanal interactivo
 
+![Vista "Mi horario"](docs/images/vista-mi-horario.png)
+
 - Visualización de celdas lectivas (azul) y no lectivas (púrpura/naranja/verde).
 - Gestión de sesiones mediante clics: añadir, editar y eliminar con actualizaciones optimistas en la UI.
 - Indicadores de estado (PENDIENTE/COMPLETO) y cálculo de metas en tiempo real.
@@ -241,6 +243,8 @@ Comodidades relacionadas:
 
 ### 3. Supervisión de incidencias (solo administración) 🔍
 
+![Panel de supervisión](docs/images/vista-supervision.png)
+
 - Panel que escanea en tiempo real a toda la plantilla para detectar horarios incompletos.
 - Muestra las tarjetas de estadísticas de cada docente con validación pendiente.
 - Acceso directo desde el informe al horario del docente para agilizar las correcciones.
@@ -252,6 +256,8 @@ Comodidades relacionadas:
 - Confirmación de seguridad mediante modal dinámico antes de realizar la acción.
 
 ### 5. Vista global (dashboard)
+
+![Vista "Resumen semanal"](docs/images/vista-resumen-semanal.png)
 
 - Rejilla comparativa de todo el centro para el control de coberturas.
 - Filtros por docente, búsqueda por nombre y tipo de actividad (guardias, tutorías, gestión).
@@ -388,7 +394,7 @@ Registro histórico. Se crea automáticamente si no existe.
 | `scripts/lint.js` | Extrae el JS de `javascript.html` y ejecuta ESLint sobre backend y frontend. |
 | `.clasp.json` | `scriptId` del proyecto de Apps Script y directorio raíz. No contiene credenciales. |
 | `.claspignore` | Lista blanca de archivos que se suben con `clasp push`. |
-| `docs/images/` | Banner y diagramas del README; `banner.svg` y los `.dot` son las fuentes editables. |
+| `docs/images/` | Banner, diagramas y capturas del README; `banner.svg` y los `.dot` son las fuentes editables. |
 
 ### Endpoints públicos
 
