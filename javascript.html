@@ -790,11 +790,18 @@
             container.className = "h-full w-full rounded-md border border-blue-100 bg-blue-100 p-2 text-xs flex flex-col justify-center";
         }
 
+        // Codocencia: muestra los compañeros que imparten la sesión (⇄)
+        const coTeachers = Array.isArray(classData.coTeachers) ? classData.coTeachers.filter(Boolean) : [];
+        const coBadge = coTeachers.length > 0
+            ? `<span class="px-1 rounded bg-blue-200/70 text-blue-700 font-semibold" title="Codocencia con ${escapeHtml(coTeachers.join(', '))}">⇄ ${escapeHtml(coTeachers.join(' '))}</span>`
+            : '';
+
         container.innerHTML = `
             <div class="font-bold text-blue-700">${escapeHtml(classData.group)}</div>
             <div class="text-blue-600 truncate">${escapeHtml(classData.module || '--')}</div>
             <div class="mt-1 text-[10px] text-blue-500 flex items-center gap-1">
                 <i class="ph-fill ph-chalkboard-teacher"></i> ${escapeHtml(classData.classroom || 'Aula ?')}
+                ${coBadge}
                 ${isAdmin ? '<i class="ph ph-plus-circle ml-auto opacity-0 group-hover:opacity-100 transition-opacity"></i>' : ''}
             </div>
         `;
@@ -815,9 +822,13 @@
         // Mitad izquierda: clase lectiva
         const classPart = document.createElement('div');
         classPart.className = "flex-1 min-w-0 bg-blue-100 border border-blue-200 rounded-l-md py-1 px-1.5 flex flex-col justify-center text-[10px] leading-tight";
+        const coTeachersSplit = Array.isArray(classData.coTeachers) ? classData.coTeachers.filter(Boolean) : [];
+        const coMark = coTeachersSplit.length > 0
+            ? `<span class="text-blue-500" title="Codocencia con ${escapeHtml(coTeachersSplit.join(', '))}">⇄</span>`
+            : '';
         classPart.innerHTML = `
             <span class="font-bold text-blue-700 truncate">${escapeHtml(classData.group)}</span>
-            <span class="text-blue-600 truncate">${escapeHtml(classData.module || '--')}</span>
+            <span class="text-blue-600 truncate">${escapeHtml(classData.module || '--')} ${coMark}</span>
         `;
 
         // Mitad derecha: sesión no lectiva

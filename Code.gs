@@ -16,7 +16,7 @@ const SHEET_NAMES = {
 
 // --- VERSIÓN DE LA APP ---
 // Se muestra en el panel lateral. Actualizar al publicar cambios.
-const APP_VERSION = "1.1.1";
+const APP_VERSION = "1.2.0";
 
 // --- ACCESO POR PIN (RESPALDO DE IDENTIDAD) ---
 // La pestaña "Acceso PIN" solo aporta credenciales. Los permisos siguen
@@ -852,6 +852,17 @@ function getAppConfig(ss) {
 }
 
 /**
+ * Divide los códigos de docente de la columna D de "Clases (importado)".
+ * Admite codocencia (desdoble): "PG", "PG, MN", "PG;MN" o "PG + MN".
+ */
+function splitTeacherCodes(value) {
+  return String(value === null || value === undefined ? "" : value)
+    .split(/[,;+/]+/)
+    .map(code => code.trim())
+    .filter(Boolean);
+}
+
+/**
  * Escanea "Clases (importado)" para deducir las franjas horarias válidas.
  * Se basa en que las filas vacías de módulo/docente son descansos.
  */
@@ -873,7 +884,8 @@ function extractScheduleSlots(ss) {
     const start = formatTime(row[5]); // F (Objeto Date o String HH:mm)
     const end = formatTime(row[6]);   // G
     const hasModule = row[2] && row[2] !== ""; // C
-    const hasTeacher = row[3] && row[3] !== ""; // D
+    // D admite codocencia ("PG, MN"); una celda con solo separadores no cuenta
+    const hasTeacher = splitTeacherCodes(row[3]).length > 0; // D
 
     if (!start || !end) return;
 
@@ -903,17 +915,26 @@ function getTeachingClasses(ss, teacherCode) {
   const data = sheet.getDataRange().getValues();
   const rows = data.slice(1);
 
-  // Filtrar donde Docente (Col D -> index 3) coincida
+  // Filtrar donde Docente (Col D -> index 3) coincida.
+  // La columna admite codocencia (desdoble): "PG, MN" imparten la sesión.
+  const targetCode = String(teacherCode === null || teacherCode === undefined ? "" : teacherCode).trim();
+
   return rows
-    .filter(row => row[3] === teacherCode)
-    .map(row => ({
-      day: normalizeDay(row[1]), // Día
-      start: formatTime(row[5]),
-      end: formatTime(row[6]),
-      group: row[0],
-      module: row[2],
-      classroom: row[4]
-    }));
+    .filter(row => splitTeacherCodes(row[3]).some(code => code === targetCode))
+    .map(row => {
+      const teachers = splitTeacherCodes(row[3]);
+      return {
+        day: normalizeDay(row[1]), // Día
+        start: formatTime(row[5]),
+        end: formatTime(row[6]),
+        group: row[0],
+        module: row[2],
+        classroom: row[4],
+        teachers: teachers,
+        // Compañeros de codocencia (vacío si la clase es individual)
+        coTeachers: teachers.filter(code => code !== targetCode)
+      };
+    });
 }
 
 function getTeacherRecords(ss, email) {
@@ -1046,10 +1067,10 @@ function getAllClassesCount(ss) {
   const summary = {};
   
   rows.forEach(row => {
-    const teacherCode = row[3]; // Columna D
-    if (teacherCode) {
-      summary[teacherCode] = (summary[teacherCode] || 0) + 1;
-    }
+    // Columna D: admite codocencia ("PG, MN"); la sesión cuenta para cada docente
+    splitTeacherCodes(row[3]).forEach(code => {
+      summary[code] = (summary[code] || 0) + 1;
+    });
   });
   
   return summary;

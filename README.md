@@ -279,11 +279,12 @@ Horario lectivo oficial del centro. Se usa para derivar franjas, clases lectivas
 | A | Grupo |
 | B | Día |
 | C | Módulo |
-| D | Docente (código, coincide con `Resumen HS!Código`) |
+| D | Docente (código, coincide con `Resumen HS!Código`; admite codocencia: `PG, MN`) |
 | E | Aula |
 | F | Inicio (`HH:mm` o fecha/hora) |
 | G | Fin (`HH:mm` o fecha/hora) |
 
+- **Codocencia (desdoble)**: la columna D puede contener varios códigos separados por comas (p. ej. `PG, MN`). La sesión aparece en el horario de cada docente con la marca ⇄ y el código del compañero, cuenta como lectiva en los totales de cada uno y bloquea registrar no lectivas encima (salvo administración), igual que una clase individual.
 - Una fila con módulo/docente vacío indica que ese grupo no tiene clase en esa franja; **no** implica que la franja completa sea un descanso. Una franja es descanso solo si **ningún** grupo tiene clase en ella.
 - Las horas se normalizan a `HH:mm`.
 
@@ -479,6 +480,7 @@ La UI muestra la última modificación real de cada docente. Para calcularla se 
 - **v1.0.0** — Primera versión estable: planificador, roles, supervisión y auditoría.
 - **v1.1.0** — Acceso de respaldo con PIN para el problema de multi-login de Google: pestaña `Acceso PIN`, token de 8 h, rate limit, auditoría de accesos y modal de entrada.
 - **v1.1.1** — Ajustes: la columna `Tipo` de `Auditoría` queda vacía en los accesos, más aire en los inputs del PIN, eliminación de la recarga tras el login (overlay no destructivo, reintento de carga y `try/catch` de renderizado).
+- **v1.2.0** — Codocencia (desdoble): la columna D de `Clases (importado)` admite varios códigos separados por comas (`PG, MN`). La sesión lectiva se asigna a cada docente, se marca con ⇄ en el horario y cuenta en los totales de clases de cada uno.
 
 ## 📚 Referencias
 
